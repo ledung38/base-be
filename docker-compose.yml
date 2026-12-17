@@ -1,59 +1,77 @@
-version: '3.5'
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 
 networks:
-  id-network:
+  app-network:
     driver: bridge
 
-volumes: # add this section
-  id-pg-volume:
-  id-redis-volume_20240827:
+volumes:
+  pg-data:
+  redis-data:
 
 services:
   db:
-    container_name: id-database-pg-${NODE_ENV}
-    image: postgres:15.2
-    restart: always
-    env_file:
-      - .env
+    image: postgres:15.8-alpine
+    restart: unless-stopped
+    logging: *default-logging
     networks:
-      - id-network
+      - app-network
     environment:
-      POSTGRES_USER: ${DB_USERNAME}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
-      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      POSTGRES_DB: ${DB_NAME:-base_db}
     volumes:
-      - id-pg-volume:/var/lib/pg/data
-    ports:
-      - ${DB_PORT}:5432
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-postgres} -d ${DB_NAME:-base_db}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   redis:
-    container_name: id-redis-${NODE_ENV}
-    image: redis:7.2.4
-    restart: always
-    env_file:
-      - .env
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    logging: *default-logging
     networks:
-      - id-network
+      - app-network
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "192mb", "--maxmemory-policy", "allkeys-lru"]
     volumes:
-      - id-redis-volume_20240827:/data
-    ports:
-      - ${REDIS_PORT}:6379
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   app:
-    container_name: id-app-container-${NODE_ENV}
     build:
       context: .
       target: production
+    restart: unless-stopped
+    logging: *default-logging
     env_file:
       - .env
-    restart: unless-stopped
     environment:
+      NODE_ENV: production
       DB_HOST: db
       DB_PORT: 5432
       REDIS_HOST: redis
       REDIS_PORT: 6379
     ports:
-      - ${PORT}:${PORT}
+      - "${BIND_HOST:-127.0.0.1}:${PORT:-8000}:${PORT:-8000}"
     networks:
-      - id-network
+      - app-network
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:${PORT:-8000}/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s

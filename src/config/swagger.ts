@@ -1,8 +1,15 @@
+import { INestApplication } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 const customCss = `.opblock-summary-operation-id {white-space: nowrap}`;
 
-export const initAPIDocs = ({ app, endpoint }: { app: any; endpoint: string }): void => {
+export const initAPIDocs = ({
+  app,
+  endpoint,
+}: {
+  app: INestApplication;
+  endpoint: string;
+}): void => {
   const title = 'Base NestJS APIs document';
   const config = new DocumentBuilder()
     .addBearerAuth()

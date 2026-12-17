@@ -7,6 +7,10 @@ export const ENV = {
   PORT: Number(process.env.PORT) || 3000,
   TIME_ZONE: process.env.TIME_ZONE || 'Asia/Ho_Chi_Minh',
   API_KEY: process.env.API_KEY || 'default-api-key-change-me',
+  CORS_ORIGINS: (process.env.CORS_ORIGINS || '*')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
   DATABASE: {
     DB_TYPE: process.env.DB_TYPE || 'postgres',
     DB_HOST: process.env.DB_HOST || 'localhost',

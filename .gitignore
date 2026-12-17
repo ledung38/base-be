@@ -34,6 +34,8 @@ lerna-debug.log*
 !.vscode/launch.json
 !.vscode/extensions.json
 
-# ENV
+# ENV (keep .env.example tracked)
 .env
+.env.*
+!.env.example
 
