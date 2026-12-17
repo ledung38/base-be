@@ -52,15 +52,27 @@ npm run start:dev
 # Create a new migration file
 npm run migration:create --name=add_user_avatar
 
-# Run all pending migrations
+# Run all pending migrations (dev)
 npm run migration
+
+# Run migrations / seed inside production container (compiled dist/, no ts-node)
+npm run migration:prod
+npm run seed:prod
 
 # Revert the latest migration
 npm run migration:revert
 
-# Run database seeder
+# Run database seeder (dev)
 npm run seed
 ```
+
+---
+
+## 🐳 Docker & CI/CD
+
+- **Production Image**: Multi-stage `Dockerfile` (`node:20-bookworm-slim`, non-root `node`, `HEALTHCHECK /api/health`, graceful shutdown via `enableShutdownHooks()`).
+- **CORS**: Configure `CORS_ORIGINS` in `.env` (comma-separated origins in production, `*` for local dev).
+- **CI/CD**: `.github/workflows/ci-cd.yml` runs automated tests & build on PR/push ( `master`, `develop`), with an optional commented CD template ready to enable per project.
 
 ---
 
